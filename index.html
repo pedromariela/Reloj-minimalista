@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<title>Obsidian Monolith - Hairline Clock</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "primary": "#ffffff",
+              "background": "#000000"
+            },
+            fontFamily: {
+              "headline": ["Inter", "sans-serif"],
+              "body": ["Inter", "sans-serif"]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        :root {
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+            --safe-left: env(safe-area-inset-left);
+            --safe-right: env(safe-area-inset-right);
+        }
+
+        body {
+            background-color: #000000;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            height: -webkit-fill-available;
+            width: 100vw;
+            cursor: none;
+            position: fixed;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .fullscreen-container {
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 18/9;
+        }
+
+        .monolith-text {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+            user-select: none;
+        }
+
+        #clock-container {
+            transition: transform 2s ease-in-out;
+            position: relative;
+            will-change: transform;
+        }
+        
+        /* Ultra Hairline Effect */
+        .font-hairline {
+            font-weight: 100 !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+            color: #ffffff;
+            opacity: 0.85;
+            -webkit-text-stroke: 0;
+            text-shadow: none;
+        }
+
+        .colon-hairline {
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: 100;
+            -webkit-text-stroke: 0;
+        }
+
+        #battery-line {
+            height: 1px;
+            transition: background-color 0.5s ease, width 0.5s ease;
+            margin-top: 0.5rem;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body class="bg-black text-white">
+<div class="fullscreen-container">
+<main class="w-full h-full flex items-center justify-center">
+<div class="flex flex-col items-center" id="clock-container">
+<div class="flex flex-col items-center w-fit">
+<div class="flex items-baseline leading-none monolith-text" id="time-wrapper"><span class="text-[clamp(2rem,12.5vw,8rem)] font-hairline" id="hours">12</span>
+<span class="text-[clamp(1.75rem,10vw,6rem)] colon-hairline mx-2 relative top-[-0.1em]">:</span>
+<span class="text-[clamp(2rem,12.5vw,8rem)] font-hairline" id="minutes">34</span></div>
+<!-- Battery Level Line -->
+<div class="w-full relative" id="battery-line"></div>
+</div>
+</div>
+</main>
+</div>
+<script>
+    async function updateBattery() {
+        let level = 0.75; 
+
+        try {
+            if ('getBattery' in navigator) {
+                const battery = await navigator.getBattery();
+                level = battery.level;
+                
+                battery.addEventListener('levelchange', () => {
+                    updateBatteryUI(battery.level);
+                });
+            }
+        } catch (e) {
+            console.log("Battery API not supported, using mock 75%");
+        }
+
+        updateBatteryUI(level);
+    }
+
+    function updateBatteryUI(level) {
+        const batteryLine = document.getElementById('battery-line');
+        const percentage = level * 100;
+        
+        // Color logic: Green >70%, Yellow 40-70%, Orange 20-39%, Red <20%
+        if (percentage > 70) {
+            batteryLine.style.backgroundColor = '#22c55e'; // Green-500
+        } else if (percentage >= 40) {
+            batteryLine.style.backgroundColor = '#eab308'; // Yellow-500
+        } else if (percentage >= 20) {
+            batteryLine.style.backgroundColor = '#f97316'; // Orange-500
+        } else {
+            batteryLine.style.backgroundColor = '#ef4444'; // Red-500
+        }
+        
+        batteryLine.style.width = percentage + '%';
+    }
+
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        
+        document.getElementById('hours').textContent = hours;
+        document.getElementById('minutes').textContent = minutes;
+    }
+
+    function applyBurnInProtection() {
+        // Move assembly randomly every minute
+        const container = document.getElementById('clock-container');
+        const maxShiftX = window.innerWidth * 0.15; 
+        const maxShiftY = window.innerHeight * 0.15; 
+        
+        const randomX = (Math.random() - 0.5) * 2 * maxShiftX;
+        const randomY = (Math.random() - 0.5) * 2 * maxShiftY;
+        
+        container.style.transform = `translate(${randomX}px, ${randomY}px)`;
+    }
+
+    // Initial calls
+    updateClock();
+    updateBattery();
+    applyBurnInProtection();
+    
+    // Update time every second for accuracy
+    setInterval(updateClock, 1000);
+    // Burn-in protection every minute
+    setInterval(applyBurnInProtection, 60000);
+    // Periodically refresh battery
+    setInterval(updateBattery, 60000);
+
+    // Hide cursor after inactivity
+    let timeout;
+    const hideCursor = () => {
+        document.body.style.cursor = "none";
+    };
+    
+    document.onmousemove = function(){
+        document.body.style.cursor = "default";
+        clearTimeout(timeout);
+        timeout = setTimeout(hideCursor, 3000);
+    };
+    timeout = setTimeout(hideCursor, 3000);
+
+    // Full screen toggle
+    document.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen();
+            } else if (document.documentElement.webkitRequestFullscreen) {
+                document.documentElement.webkitRequestFullscreen();
+            }
+        }
+    });
+</script>
+<div class="fixed bottom-8 left-0 right-0 flex justify-center items-center z-50 pointer-events-none">
+<button class="pointer-events-auto px-4 py-1.5 border border-white/10 rounded text-[10px] tracking-widest text-white/30 uppercase transition-all duration-300 hover:border-white/30 hover:text-white/60 bg-transparent active:scale-95" id="copy-btn">
+        Copiar Código
+    </button>
+</div><script>
+    document.getElementById('copy-btn').addEventListener('click', function(e) {
+        e.stopPropagation(); // Prevent full-screen toggle on button click
+        const btn = this;
+        const htmlContent = document.documentElement.outerHTML;
+        
+        navigator.clipboard.writeText(htmlContent).then(() => {
+            const originalText = btn.textContent;
+            btn.textContent = 'Copiado';
+            btn.classList.add('text-green-500/60', 'border-green-500/20');
+            
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.classList.remove('text-green-500/60', 'border-green-500/20');
+            }, 2000);
+        }).catch(err => {
+            console.error('Error copying text: ', err);
+        });
+    });
+</script></body></html>
